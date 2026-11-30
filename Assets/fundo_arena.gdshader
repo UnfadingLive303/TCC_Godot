@@ -1,6 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+uniform float tempo_animacao = 0.0;
+
 float brilho_local(vec2 uv, vec2 centro, vec2 raio) {
 	return 1.0 - smoothstep(0.0, 1.0, length((uv - centro) / raio));
 }
@@ -25,7 +27,7 @@ float flash_plateia(vec2 uv) {
 	}
 
 	// Cada setor tem seu próprio relógio e sorteia se dispara a cada ciclo.
-	float tempo = TIME / 2.8 + aleatorio(setor + 37.0);
+	float tempo = tempo_animacao / 2.8 + aleatorio(setor + 37.0);
 	float sorteio = aleatorio(setor + floor(tempo) * vec2(13.0, 7.0));
 	if (sorteio > 0.42) {
 		return 0.0;
@@ -44,8 +46,8 @@ void fragment() {
 
 	float esquerda = brilho_local(uv, vec2(0.188, 0.37), vec2(0.11, 0.19));
 	float direita = brilho_local(uv, vec2(0.83, 0.37), vec2(0.11, 0.19));
-	float pulso_esquerda = 0.5 + 0.5 * sin(TIME * 2.0);
-	float pulso_direita = 0.5 + 0.5 * sin(TIME * 2.0 + 2.0);
+	float pulso_esquerda = 0.5 + 0.5 * sin(tempo_animacao * 2.0);
+	float pulso_direita = 0.5 + 0.5 * sin(tempo_animacao * 2.0 + 2.0);
 	float refletores = esquerda * pulso_esquerda + direita * pulso_direita;
 
 	fundo.rgb += vec3(0.29, 0.10, 0.47) * refletores;

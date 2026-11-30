@@ -9,8 +9,11 @@
 [ext_resource type="Script" uid="uid://dsakirudcjwuw" path="res://Scripts/GerenciadorRespawn.gd" id="8_cs8mb"]
 [ext_resource type="Texture2D" uid="uid://dk1i1c2yr7m7y" path="res://Assets/fundo_arena.png" id="9_fundo"]
 [ext_resource type="Shader" path="res://Assets/fundo_arena.gdshader" id="10_fundo_animado"]
+[ext_resource type="Script" path="res://Scripts/fundo_arena.gd" id="11_tempo_fundo"]
+[ext_resource type="Script" path="res://menu/menu_pausa.gd" id="12_pausa"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_fundo_animado"]
+resource_local_to_scene = true
 shader = ExtResource("10_fundo_animado")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ok625"]
@@ -34,6 +37,7 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("9_fundo")
 expand_mode = 1
+script = ExtResource("11_tempo_fundo")
 
 [node name="Void" type="Area2D" parent="." unique_id=1734938906]
 position = Vector2(248, 604)
@@ -84,3 +88,8 @@ position = Vector2(269, 423)
 script = ExtResource("7_cs8mb")
 vidas_jogador = 2
 vidas_bot = 2
+
+[node name="MenuPausa" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 80
+script = ExtResource("12_pausa")

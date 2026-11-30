@@ -186,7 +186,7 @@ func eliminar_personagem(personagem: CharacterBody2D) -> void:
 		print("JOGADOR ELIMINADO! Vidas: ", vidas_jogador)
 
 		if vidas_jogador > 0:
-			await get_tree().create_timer(tempo_respawn).timeout
+			await get_tree().create_timer(tempo_respawn, false).timeout
 
 			if is_inside_tree() and not partida_encerrada:
 				await ressuscitar_jogador()
@@ -206,7 +206,7 @@ func eliminar_personagem(personagem: CharacterBody2D) -> void:
 		print("BOT ELIMINADO! Vidas: ", vidas_bot)
 
 		if vidas_bot > 0:
-			await get_tree().create_timer(tempo_respawn).timeout
+			await get_tree().create_timer(tempo_respawn, false).timeout
 
 			if is_inside_tree() and not partida_encerrada:
 				await ressuscitar_bot()
@@ -436,7 +436,7 @@ func _on_plataforma_body_exited(
 func remover_plataforma_apos_tempo(
 	plataforma: StaticBody2D
 ) -> void:
-	await get_tree().create_timer(tempo_plataforma).timeout
+	await get_tree().create_timer(tempo_plataforma, false).timeout
 
 	if is_instance_valid(plataforma):
 		plataforma.queue_free()
