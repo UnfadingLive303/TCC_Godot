@@ -1,6 +1,8 @@
 
 extends Node
 
+const Dash = preload("res://Scripts/Characters/Dash.gd")
+
 enum Estado {
 	PERSEGUIR,
 	COMBATER,
@@ -16,6 +18,10 @@ enum Estado {
 @export var distancia_minima: float = 40.0
 @export var distancia_esquiva: float = 150.0
 @export var distancia_pulo: float = 75.0
+
+@export_group("Plataforma")
+@export var margem_borda: float = 8.0
+@export var alcance_descida_respawn: float = 240.0
 
 @export_group("Decisões")
 @export var intervalo_decisao_minimo: float = 0.05
@@ -73,6 +79,23 @@ func _physics_process(delta: float) -> void:
 	if personagem.tempo_knockback > 0.0:
 		return
 
+	if sistema_ataque.preparando_ataque_forte:
+		personagem.definir_direcao(0.0)
+		return
+
+	if personagem.dash.tempo_ativo > 0.0:
+		if not tem_chao_adiante(personagem.dash.direcao, Dash.VELOCIDADE * delta):
+			personagem.dash.cancelar()
+		return
+
+	if Input.is_action_just_pressed("bot_dash"):
+		var direcao: float = personagem.direcao_movimento
+		if is_zero_approx(direcao):
+			var sprite := personagem.get_node_or_null("Sprite2D") as Sprite2D
+			direcao = -1.0 if sprite != null and sprite.flip_h else 1.0
+		if tentar_dash(direcao):
+			return
+
 	if not is_instance_valid(alvo):
 		if tempo_busca <= 0.0:
 			buscar_jogador()
@@ -91,6 +114,77 @@ func _physics_process(delta: float) -> void:
 
 	if tempo_decisao <= 0.0:
 		analisar_situacao(jogador_atacando)
+
+	frear_na_borda(delta)
+
+
+func frear_na_borda(delta: float) -> void:
+	var direcao: float = personagem.direcao_movimento
+	if is_zero_approx(direcao):
+		return
+
+	if not tem_chao_adiante(direcao, personagem.velocidade * delta):
+		personagem.definir_direcao(0.0)
+		personagem.pulo_solicitado = false
+
+
+func tentar_dash(direcao: float) -> bool:
+	if is_zero_approx(direcao) or personagem.dash.tempo_recarga > 0.0:
+		return false
+	if not tem_chao_adiante(direcao, Dash.VELOCIDADE * Dash.DURACAO):
+		return false
+
+	personagem.dash.iniciar(direcao)
+	personagem.definir_direcao(0.0)
+	personagem.pulo_solicitado = false
+	tempo_decisao = 0.0
+	return true
+
+
+func tem_chao_adiante(direcao: float, deslocamento: float) -> bool:
+	# Sonda além do pé, na direção do próximo passo.
+	var limites := limites_colisao(personagem)
+	var alcance := limites.size.x * 0.5 + margem_borda + deslocamento
+	var inicio := Vector2(limites.get_center().x + direcao * alcance, limites.end.y - 4.0)
+	var profundidade := 18.0
+	if esta_na_plataforma_respawn():
+		profundidade = alcance_descida_respawn
+	elif not personagem.is_on_floor():
+		var gravidade: float = maxf(personagem.gravidade, 1.0)
+		profundidade += personagem.forca_pulo * personagem.forca_pulo / (2.0 * gravidade)
+
+	return not sondar_chao(inicio, profundidade).is_empty()
+
+
+func esta_na_plataforma_respawn() -> bool:
+	if not is_instance_valid(personagem) or not personagem.is_on_floor():
+		return false
+
+	for i in personagem.get_slide_collision_count():
+		var contato := personagem.get_slide_collision(i)
+		if contato.get_normal().dot(personagem.up_direction) >= cos(personagem.floor_max_angle):
+			var apoio_contato := contato.get_collider() as Node
+			return is_instance_valid(apoio_contato) and apoio_contato.is_in_group("plataforma_respawn")
+
+	var limites := limites_colisao(personagem)
+	# Com o encaixe no chão, o corpo pode ter apoio só em um dos pés.
+	for x in [limites.get_center().x, limites.position.x + 1.0, limites.end.x - 1.0]:
+		var chao := sondar_chao(Vector2(x, limites.end.y - 4.0), 10.0)
+		var apoio := chao.get("collider") as Node
+		if is_instance_valid(apoio):
+			return apoio.is_in_group("plataforma_respawn")
+	return false
+
+
+func sondar_chao(inicio: Vector2, profundidade: float) -> Dictionary:
+	var ignorar: Array[RID] = [personagem.get_rid()]
+	if is_instance_valid(alvo):
+		ignorar.append(alvo.get_rid())
+	var sonda := PhysicsRayQueryParameters2D.create(
+		inicio, inicio + Vector2.DOWN * profundidade,
+		personagem.collision_mask, ignorar
+	)
+	return personagem.get_world_2d().direct_space_state.intersect_ray(sonda)
 
 
 func buscar_jogador() -> void:
@@ -208,6 +302,9 @@ func combater(pode_atacar: bool, contra_ataque: bool) -> void:
 
 func esquivar(direcao: float) -> void:
 	estado = Estado.ESQUIVAR
+
+	if tentar_dash(-direcao):
+		return
 
 	personagem.definir_direcao(-direcao)
 

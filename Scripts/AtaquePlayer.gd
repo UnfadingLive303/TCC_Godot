@@ -7,6 +7,11 @@ extends Node2D
 @export var tempo_ataque: float = 0.25
 @export var intervalo_ataque: float = 0.4
 
+@export_group("Ataque forte")
+@export var dano_forte: float = 24.0
+@export var preparacao_ataque_forte: float = 0.22
+@export var intervalo_ataque_forte: float = 0.75
+
 @export_group("Hitbox")
 @export var tamanho_hitbox: Vector2 = Vector2(100, 70)
 @export var distancia_hitbox: float = 65.0
@@ -16,6 +21,8 @@ var hitbox: Area2D
 
 var tempo_restante: float = 0.0
 var atacando: bool = false
+var _golpe_ativo: bool = false
+var _ataque_forte: bool = false
 
 var alvos_atingidos: Array[Node] = []
 
@@ -35,10 +42,12 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	tempo_restante = maxf(tempo_restante - delta, 0.0)
 
-	if Input.is_action_just_pressed("ataque_1"):
+	if Input.is_action_just_pressed("ataque_3"):
+		atacar(true)
+	elif Input.is_action_just_pressed("ataque_1"):
 		atacar()
 
-	if atacando:
+	if _golpe_ativo:
 		detectar_alvos()
 
 
@@ -78,13 +87,14 @@ func atualizar_hitbox() -> void:
 	)
 
 
-func atacar() -> void:
+func atacar(forte: bool = false) -> void:
 	if atacando or tempo_restante > 0.0:
 		return
 
 	atacando = true
-
-	tempo_restante = intervalo_ataque
+	_ataque_forte = forte
+	_golpe_ativo = not forte
+	tempo_restante = intervalo_ataque_forte if forte else intervalo_ataque
 
 	alvos_atingidos.clear()
 
@@ -92,17 +102,22 @@ func atacar() -> void:
 
 	var animador := personagem.get_node_or_null("AnimadorPersonagem") as AnimadorPersonagem
 	if animador != null:
-		animador.atacar()
+		animador.atacar("ataque2" if forte else "")
 
 	print("JOGADOR: Ataque iniciado!")
 
-	await get_tree().physics_frame
+	if forte:
+		await get_tree().create_timer(preparacao_ataque_forte, false, true).timeout
+	else:
+		await get_tree().physics_frame
 
 	if not is_inside_tree():
 		return
 
-	await get_tree().create_timer(tempo_ataque).timeout
+	_golpe_ativo = true
+	await get_tree().create_timer(tempo_ataque, false).timeout
 
+	_golpe_ativo = false
 	atacando = false
 
 	print("JOGADOR: Ataque finalizado!")
@@ -112,6 +127,8 @@ func detectar_alvos() -> void:
 	if not is_instance_valid(hitbox):
 		return
 
+	var dano_golpe := dano_forte if _ataque_forte else dano
+	var dano_repulsao := dano_forte if _ataque_forte else 12.0
 	for corpo in hitbox.get_overlapping_bodies():
 
 		if corpo == personagem:
@@ -132,13 +149,13 @@ func detectar_alvos() -> void:
 		)
 
 		vida.receber_ataque(
-			dano,
+			dano_golpe,
 			direcao,
 			forca_knockback
 		)
 
-		Repulsao.aplicar(corpo, personagem, 12.0)
+		Repulsao.aplicar(corpo, personagem, dano_repulsao)
 
 		print("JOGADOR: Bot atingido!")
-		print("JOGADOR: Dano causado: ", dano)
-		print("JOGADOR: Repulsão adicionada: 12.0")
+		print("JOGADOR: Dano causado: ", dano_golpe)
+		print("JOGADOR: Repulsão adicionada: ", dano_repulsao)

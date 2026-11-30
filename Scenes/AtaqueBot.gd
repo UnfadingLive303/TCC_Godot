@@ -10,8 +10,10 @@ extends Node2D
 @export var forca_media: float = 450.0
 
 @export_group("Ataque forte")
-@export var dano_forte: float = 18.0
+@export var dano_forte: float = 24.0
 @export var forca_forte: float = 650.0
+@export var preparacao_ataque_forte: float = 0.22
+@export var intervalo_ataque_forte: float = 0.75
 
 @export_group("Configurações")
 @export var duracao_ataque: float = 0.2
@@ -25,10 +27,12 @@ var personagem: CharacterBody2D
 var hitbox: Area2D
 
 var atacando: bool = false
+var preparando_ataque_forte: bool = false
 var tempo_restante: float = 0.0
 
 var dano_atual: float = 0.0
 var forca_atual: float = 0.0
+var _dano_repulsao: float = 12.0
 
 var alvos_atingidos: Array[Node] = []
 
@@ -48,7 +52,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	tempo_restante = maxf(tempo_restante - delta, 0.0)
 
-	if atacando:
+	if atacando and not preparando_ataque_forte:
 		detectar_alvos()
 
 
@@ -108,8 +112,10 @@ func executar_ataque(tipo: int) -> void:
 			return
 
 	atacando = true
-
-	tempo_restante = intervalo_ataque
+	var forte := tipo == 3
+	preparando_ataque_forte = forte
+	tempo_restante = intervalo_ataque_forte if forte else intervalo_ataque
+	_dano_repulsao = dano_atual if forte else 12.0
 
 	alvos_atingidos.clear()
 
@@ -117,16 +123,20 @@ func executar_ataque(tipo: int) -> void:
 
 	var animador := personagem.get_node_or_null("AnimadorPersonagem") as AnimadorPersonagem
 	if animador != null:
-		animador.atacar()
+		animador.atacar("ataque2" if forte else "")
 
 	print("BOT: Ataque ", tipo, " iniciado!")
 
-	await get_tree().physics_frame
+	if forte:
+		await get_tree().create_timer(preparacao_ataque_forte, false, true).timeout
+	else:
+		await get_tree().physics_frame
 
 	if not is_inside_tree():
 		return
 
-	await get_tree().create_timer(duracao_ataque).timeout
+	preparando_ataque_forte = false
+	await get_tree().create_timer(duracao_ataque, false).timeout
 
 	if not is_inside_tree():
 		return
@@ -165,9 +175,9 @@ func detectar_alvos() -> void:
 			forca_atual
 		)
 
-		Repulsao.aplicar(corpo, personagem, 12.0)
+		Repulsao.aplicar(corpo, personagem, _dano_repulsao)
 
 		print("BOT: Jogador atingido!")
 		print("BOT: Dano causado: ", dano_atual)
 		print("BOT: Força do golpe: ", forca_atual)
-		print("BOT: Repulsão adicionada: 12.0")
+		print("BOT: Repulsão adicionada: ", _dano_repulsao)

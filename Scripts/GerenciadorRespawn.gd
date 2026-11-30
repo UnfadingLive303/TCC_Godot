@@ -343,6 +343,7 @@ func criar_plataforma(personagem: CharacterBody2D) -> void:
 
 	var plataforma := StaticBody2D.new()
 	plataforma.name = "PlataformaTemporaria"
+	plataforma.add_to_group("plataforma_respawn")
 
 	plataforma.collision_layer = 1
 	plataforma.collision_mask = 0

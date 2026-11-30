@@ -1,7 +1,6 @@
 class_name HudCombate
 extends CanvasLayer
-## HUD minimalista (estilo Brawlhalla): retrato redondo + porcentagem de repulsão +
-## vidas (coroinhas), embaixo no centro da tela. Sem caixas nem barras.
+## Exibe retratos, porcentagens de repulsão e vidas no telão da arena.
 ## Procura os personagens pelos grupos "jogador" e "bot" e as vidas no nó do grupo
 ## "gerenciador_respawn", então acompanha os respawns sozinho.
 ##
@@ -39,7 +38,7 @@ class Painel extends RefCounted:
 
 
 func _init() -> void:
-	layer = 50
+	layer = -1
 
 
 func _ready() -> void:
@@ -89,23 +88,22 @@ func _construir() -> void:
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(raiz)
 
-	var margem := MarginContainer.new()
-	margem.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margem.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margem.add_theme_constant_override("margin_bottom", 22)
-	raiz.add_child(margem)
-
-	var linha := HBoxContainer.new()
-	linha.alignment = BoxContainer.ALIGNMENT_CENTER
-	linha.size_flags_vertical = Control.SIZE_SHRINK_END   # fica no rodapé
-	linha.add_theme_constant_override("separation", 300)
-	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margem.add_child(linha)
-
+	# Âncoras relativas à imagem da arena, que também ocupa toda a viewport.
 	_p_jogador = _criar_painel("jogador")
-	linha.add_child(_p_jogador.raiz)
+	_posicionar_no_telao(raiz, _p_jogador.raiz, 0.35, 0.51)
 	_p_bot = _criar_painel("bot")
-	linha.add_child(_p_bot.raiz)
+	_posicionar_no_telao(raiz, _p_bot.raiz, 0.535, 0.695)
+
+
+func _posicionar_no_telao(raiz: Control, painel: Control, esquerda: float, direita: float) -> void:
+	var centro := CenterContainer.new()
+	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(centro)
+	centro.anchor_left = esquerda
+	centro.anchor_right = direita
+	centro.anchor_top = 0.39
+	centro.anchor_bottom = 0.49
+	centro.add_child(painel)
 
 
 func _criar_painel(quem: String) -> Painel:
@@ -120,7 +118,7 @@ func _criar_painel(quem: String) -> Painel:
 	p.retrato.texture = load(PASTA_SPRITES + "retrato_%s.png" % quem)
 	p.retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	p.retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	p.retrato.custom_minimum_size = Vector2(66, 66)
+	p.retrato.custom_minimum_size = Vector2(52, 52)
 	p.retrato.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.retrato.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var retrato := p.retrato
@@ -133,10 +131,10 @@ func _criar_painel(quem: String) -> Painel:
 	caixa.add_child(coluna)
 
 	p.numero = Label.new()
-	p.numero.custom_minimum_size = Vector2(120, 0)
-	p.numero.add_theme_font_size_override("font_size", 54)
+	p.numero.custom_minimum_size = Vector2(112, 0)
+	p.numero.add_theme_font_size_override("font_size", 40)
 	p.numero.add_theme_color_override("font_outline_color", Color("120826"))
-	p.numero.add_theme_constant_override("outline_size", 12)
+	p.numero.add_theme_constant_override("outline_size", 8)
 	if _fonte:
 		p.numero.add_theme_font_override("font", _fonte)
 	var numero := p.numero
@@ -147,6 +145,17 @@ func _criar_painel(quem: String) -> Painel:
 	p.coroas_box.add_theme_constant_override("separation", 4)
 	p.coroas_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coluna.add_child(p.coroas_box)
+
+	if quem == "bot":
+		caixa.move_child(coluna, 0)
+		p.numero.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		p.coroas_box.alignment = BoxContainer.ALIGNMENT_END
+		caixa.add_theme_constant_override("separation", 0)
+		# Compensa a redução do espaço entre os elementos sem mover a porcentagem.
+		var margem_direita := Control.new()
+		margem_direita.custom_minimum_size.x = 10
+		margem_direita.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		caixa.add_child(margem_direita)
 
 	_definir_exibicao(0.0, p)
 	return p
@@ -161,7 +170,7 @@ func _reconstruir_coroas(p: Painel, maximo: int) -> void:
 		coroa.texture = _tex_viva
 		coroa.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		coroa.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		coroa.custom_minimum_size = Vector2(24, 14)
+		coroa.custom_minimum_size = Vector2(20, 13)
 		coroa.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		coroa.resized.connect(func() -> void: coroa.pivot_offset = coroa.size / 2.0)
 		p.coroas_box.add_child(coroa)

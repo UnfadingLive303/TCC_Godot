@@ -7,6 +7,11 @@
 [ext_resource type="Texture2D" uid="uid://c1sthpwecdmm7" path="res://Assets/Design sem nome.png" id="7_iyva0"]
 [ext_resource type="PackedScene" uid="uid://y3eejb817a" path="res://Scenes/bot.tscn" id="7_stc3i"]
 [ext_resource type="Script" uid="uid://dsakirudcjwuw" path="res://Scripts/GerenciadorRespawn.gd" id="8_cs8mb"]
+[ext_resource type="Texture2D" uid="uid://dk1i1c2yr7m7y" path="res://Assets/fundo_arena.png" id="9_fundo"]
+[ext_resource type="Shader" path="res://Assets/fundo_arena.gdshader" id="10_fundo_animado"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fundo_animado"]
+shader = ExtResource("10_fundo_animado")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ok625"]
 size = Vector2(2385, 191)
@@ -16,8 +21,22 @@ size = Vector2(943, 20)
 
 [node name="Arena" type="Node2D" unique_id=603213659]
 
+[node name="FundoArena" type="CanvasLayer" parent="." unique_id=950021269]
+layer = -2
+
+[node name="Imagem" type="TextureRect" parent="FundoArena" unique_id=702512987]
+material = SubResource("ShaderMaterial_fundo_animado")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9_fundo")
+expand_mode = 1
+
 [node name="Void" type="Area2D" parent="." unique_id=1734938906]
-position = Vector2(245, 467)
+position = Vector2(248, 604)
 script = ExtResource("6_csrox")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Void" unique_id=378371531]
@@ -25,7 +44,7 @@ position = Vector2(387.5, 151)
 shape = SubResource("RectangleShape2D_ok625")
 
 [node name="Plataforma" type="StaticBody2D" parent="." unique_id=1595838619]
-position = Vector2(185, 347)
+position = Vector2(208, 558)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Plataforma" unique_id=1129701615]
 position = Vector2(461.5, 0)
@@ -50,16 +69,16 @@ spawner_bot = NodePath("../PosicaoBot")
 sprite_plataforma = ExtResource("7_iyva0")
 
 [node name="PosicaoJogador" type="Marker2D" parent="." unique_id=487685993]
-position = Vector2(291, 155)
+position = Vector2(274, 360)
 
 [node name="PosicaoBot" type="Marker2D" parent="." unique_id=387259313]
-position = Vector2(1000, 152)
+position = Vector2(1043, 364)
 
 [node name="Bot" parent="." unique_id=1679805556 instance=ExtResource("7_stc3i")]
-position = Vector2(1002, 159)
+position = Vector2(1047, 417.99997)
 
 [node name="Player" parent="." unique_id=1637337339 instance=ExtResource("1_lq7nq")]
-position = Vector2(289, 147.00002)
+position = Vector2(269, 423)
 
 [node name="GerenciadorPartida" type="Node" parent="." unique_id=977013899]
 script = ExtResource("7_cs8mb")

@@ -1,6 +1,8 @@
 
 extends CharacterBody2D
 
+const Dash = preload("res://Scripts/Characters/Dash.gd")
+
 @export_group("Movimentação")
 @export var velocidade: float = 350.0
 @export var forca_pulo: float = -500.0
@@ -11,6 +13,7 @@ extends CharacterBody2D
 @export var acao_esquerda: StringName = &"p1_esquerda"
 @export var acao_direita: StringName = &"p1_direita"
 @export var acao_pulo: StringName = &"p1_pulo"
+@export var acao_dash: StringName = &"p1_dash"
 
 @export_group("Inteligência Artificial")
 @export var controle_por_ia: bool = false
@@ -22,9 +25,11 @@ var pulos_realizados: int = 0
 var direcao_externa: float = 0.0
 var pulo_solicitado: bool = false
 var tempo_knockback: float = 0.0
+var dash := Dash.new()
 
 
 func _physics_process(delta: float) -> void:
+	dash.atualizar(delta)
 	aplicar_gravidade(delta)
 
 	if tempo_knockback > 0.0:
@@ -55,11 +60,20 @@ func movimentar() -> void:
 			acao_direita
 		)
 
-	velocity.x = direcao * velocidade
+	var sprite := get_node_or_null("Sprite2D") as Sprite2D
+	if not controle_por_ia and Input.is_action_just_pressed(acao_dash):
+		var sentido := direcao
+		if is_zero_approx(sentido):
+			sentido = -1.0 if sprite != null and sprite.flip_h else 1.0
+		dash.iniciar(sentido)
+
+	if dash.tempo_ativo > 0.0:
+		direcao = dash.direcao
+		velocity.x = direcao * Dash.VELOCIDADE
+	else:
+		velocity.x = direcao * velocidade
 
 	if not controle_por_ia and absf(direcao) > 0.01:
-		var sprite = get_node_or_null("Sprite2D")
-
 		if sprite != null:
 			sprite.flip_h = direcao < 0.0
 
@@ -87,6 +101,7 @@ func receber_knockback(direcao: Vector2, forca: float) -> void:
 		return
 
 	velocity = direcao.normalized() * forca
+	dash.cancelar()
 	tempo_knockback = tempo_recuperacao
 
 	direcao_externa = 0.0

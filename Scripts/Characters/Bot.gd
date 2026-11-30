@@ -1,6 +1,8 @@
 
 extends CharacterBody2D
 
+const Dash = preload("res://Scripts/Characters/Dash.gd")
+
 @export_group("Movimentação")
 @export var velocidade: float = 350.0
 @export var forca_pulo: float = -500.0
@@ -14,9 +16,11 @@ var pulos_realizados: int = 0
 var direcao_movimento: float = 0.0
 var pulo_solicitado: bool = false
 var tempo_knockback: float = 0.0
+var dash := Dash.new()
 
 
 func _physics_process(delta: float) -> void:
+	dash.atualizar(delta)
 	aplicar_gravidade(delta)
 
 	if tempo_knockback > 0.0:
@@ -39,6 +43,10 @@ func aplicar_gravidade(delta: float) -> void:
 
 
 func movimentar() -> void:
+	if dash.tempo_ativo > 0.0:
+		velocity.x = dash.direcao * Dash.VELOCIDADE
+		return
+
 	velocity.x = direcao_movimento * velocidade
 
 	atualizar_direcao_sprite()
@@ -88,6 +96,7 @@ func receber_knockback(
 		return
 
 	velocity = direcao.normalized() * forca
+	dash.cancelar()
 
 	tempo_knockback = tempo_recuperacao
 	direcao_movimento = 0.0
