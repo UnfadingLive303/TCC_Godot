@@ -10,6 +10,8 @@ script/source = "extends Control
 const CENA_ARENA := \"res://Scenes/arena.tscn\"                    # caminho da sua cena \"arena\"
 const URL_COMUNIDADE := \"https://rivals-arena-beta.vercel.app\"  # link do site/comunidade
 const PASTA := \"res://menu/\"                              # pasta onde estão as imagens
+const SelecaoDificuldade = preload(\"res://menu/selecao_dificuldade.gd\")
+const DificuldadePartida = preload(\"res://Scripts/DificuldadePartida.gd\")
 
 # Tamanho da arte original (base para posicionar tudo proporcionalmente)
 const LARGURA_ARTE := 1671.0
@@ -35,6 +37,7 @@ var _tweens: Dictionary = {}    # botão -> Tween do hover
 var _respiracao: Tween
 var _pulso: Tween
 var _b_jogar: TextureButton
+var _selecao := SelecaoDificuldade.new()
 var _deslocamento := Vector2.ZERO
 var _pronto := false            # terminou a animação de entrada
 var _saindo := false            # já clicou em jogar/sair
@@ -65,6 +68,11 @@ func _ready() -> void:
 	_b_jogar = _criar_botao(\"jogar\", POS_JOGAR, _ao_jogar)
 	_criar_botao(\"comunidade\", POS_COMUNIDADE, _ao_comunidade)
 	_criar_botao(\"sair\", POS_SAIR, _ao_sair)
+	_selecao.selecionada.connect(_iniciar_partida)
+	_selecao.popup_hide.connect(func() -> void:
+		if not _saindo:
+			_b_jogar.grab_focus())
+	add_child(_selecao)
 
 	_flash = ColorRect.new()
 	_flash.color = Color(1.0, 0.85, 0.4, 0.0)
@@ -256,7 +264,15 @@ func _clarao(intensidade: float, tempo: float) -> void:
 func _ao_jogar() -> void:
 	if _saindo or not _pronto:
 		return
+	_selecao.abrir()
+
+
+func _iniciar_partida(nivel: DificuldadePartida.Nivel) -> void:
+	if _saindo:
+		return
 	_saindo = true
+	DificuldadePartida.nivel = nivel
+	_selecao.hide()
 	if _respiracao:
 		_respiracao.kill()
 	if _pulso:

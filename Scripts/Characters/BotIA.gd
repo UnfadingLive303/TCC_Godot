@@ -2,6 +2,7 @@
 extends Node
 
 const Dash = preload("res://Scripts/Characters/Dash.gd")
+const DificuldadePartida = preload("res://Scripts/DificuldadePartida.gd")
 
 enum Estado {
 	PERSEGUIR,
@@ -65,7 +66,27 @@ func _ready() -> void:
 		return
 
 	buscar_jogador()
-	print("BOT IA: Dificuldade difícil iniciada!")
+	aplicar_dificuldade()
+
+
+func aplicar_dificuldade() -> void:
+	match DificuldadePartida.nivel:
+		DificuldadePartida.Nivel.FACIL:
+			intervalo_decisao_minimo = 0.23
+			intervalo_decisao_maximo = 0.40
+			chance_esquivar = 0.25
+			chance_atacar = 0.60
+			chance_pulo_esquiva = 0.15
+		DificuldadePartida.Nivel.DIFICIL:
+			intervalo_decisao_minimo = 0.015
+			intervalo_decisao_maximo = 0.035
+			chance_esquivar = 0.97
+			chance_atacar = 1.0
+			intervalo_pulo_minimo = 0.30
+			intervalo_pulo_maximo = 0.60
+			personagem.velocidade *= 1.12
+			sistema_ataque.intervalo_ataque *= 0.76
+			sistema_ataque.intervalo_ataque_forte *= 0.85
 
 
 func _physics_process(delta: float) -> void:
@@ -247,6 +268,10 @@ func analisar_situacao(jogador_atacando: bool) -> void:
 	var limites_golpe := limites_colisao(sistema_ataque.hitbox)
 	limites_golpe.position += personagem.to_global(deslocamento) - sistema_ataque.hitbox.global_position
 	if distancia_x > distancia_ataque or not limites_golpe.intersects(limites_colisao(alvo)):
+		if DificuldadePartida.nivel == DificuldadePartida.Nivel.DIFICIL \
+				and distancia_x > 175.0 and distancia_y < 30.0 and personagem.is_on_floor() \
+				and not jogador_atacando and not sistema_ataque.atacando and tentar_dash(direcao):
+			return
 		perseguir(direcao)
 		return
 
@@ -255,7 +280,8 @@ func analisar_situacao(jogador_atacando: bool) -> void:
 		reposicionar(direcao)
 		return
 
-	var contra_ataque: bool = not jogador_atacando and is_instance_valid(ataque_jogador) and ataque_jogador.tempo_restante > 0.0
+	var contra_ataque: bool = DificuldadePartida.nivel != DificuldadePartida.Nivel.FACIL \
+		and not jogador_atacando and is_instance_valid(ataque_jogador) and ataque_jogador.tempo_restante > 0.0
 	combater(not em_recarga and not sistema_ataque.atacando, contra_ataque)
 
 
@@ -303,7 +329,7 @@ func combater(pode_atacar: bool, contra_ataque: bool) -> void:
 func esquivar(direcao: float) -> void:
 	estado = Estado.ESQUIVAR
 
-	if tentar_dash(-direcao):
+	if DificuldadePartida.nivel != DificuldadePartida.Nivel.FACIL and tentar_dash(-direcao):
 		return
 
 	personagem.definir_direcao(-direcao)
@@ -348,9 +374,13 @@ func iniciar_ataque(contra_ataque: bool) -> void:
 
 	if contra_ataque:
 		tipo = 3
-	elif sorteio <= 45:
+		# Usa o golpe imediato se a recarga do jogador terminar antes da preparação.
+		if DificuldadePartida.nivel == DificuldadePartida.Nivel.DIFICIL \
+				and ataque_jogador.tempo_restante < sistema_ataque.preparacao_ataque_forte:
+			tipo = 2
+	elif sorteio <= (75 if DificuldadePartida.nivel == DificuldadePartida.Nivel.FACIL else 45):
 		tipo = 1
-	elif sorteio <= 85:
+	elif sorteio <= (95 if DificuldadePartida.nivel == DificuldadePartida.Nivel.FACIL else 85):
 		tipo = 2
 	else:
 		tipo = 3
