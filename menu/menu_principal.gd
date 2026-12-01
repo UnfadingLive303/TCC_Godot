@@ -4,8 +4,8 @@ extends Control
 ## Requer também o arquivo transicao.gd (classe TransicaoCena) na mesma pasta.
 
 # --- CONFIGURAÇÕES: ajuste aqui ---
-const CENA_ARENA := "res://arena.tscn"                    # caminho da sua cena "arena"
-const URL_COMUNIDADE := "https://discord.gg/seu-convite"  # link do site/comunidade
+const CENA_ARENA := "res://Scenes/arena.tscn"                    # caminho da sua cena "arena"
+const URL_COMUNIDADE := "https://rivals-arena-beta.vercel.app"  # link do site/comunidade
 const PASTA := "res://menu/"                              # pasta onde estão as imagens
 
 # Tamanho da arte original (base para posicionar tudo proporcionalmente)
@@ -15,7 +15,8 @@ const ALTURA_ARTE := 941.0
 # Posição de cada botão na arte: [x, y, largura, altura]
 const POS_JOGAR := Rect2(45, 363, 484, 98)
 const POS_COMUNIDADE := Rect2(38, 451, 448, 91)
-const POS_SAIR := Rect2(38, 539, 448, 91)
+const POS_CONFIG := Rect2(38, 539, 448, 91)
+const POS_SAIR := Rect2(38, 627, 448, 91)
 
 # --- Ajustes de animação ---
 const ESCALA_FUNDO := 1.05      # zoom base do fundo (precisa ser > 1 para o parallax não mostrar bordas)
@@ -32,6 +33,8 @@ var _tweens: Dictionary = {}    # botão -> Tween do hover
 var _respiracao: Tween
 var _pulso: Tween
 var _b_jogar: TextureButton
+var _b_config: TextureButton
+var _config: PopupPanel
 var _deslocamento := Vector2.ZERO
 var _pronto := false            # terminou a animação de entrada
 var _saindo := false            # já clicou em jogar/sair
@@ -61,7 +64,15 @@ func _ready() -> void:
 
 	_b_jogar = _criar_botao("jogar", POS_JOGAR, _ao_jogar)
 	_criar_botao("comunidade", POS_COMUNIDADE, _ao_comunidade)
+	_b_config = _criar_botao("configuracoes", POS_CONFIG, _ao_configuracoes)
 	_criar_botao("sair", POS_SAIR, _ao_sair)
+
+	# Ao fechar as configurações, devolve o foco ao botão do menu.
+	_config = load(PASTA + "configuracoes.gd").new()
+	add_child(_config)
+	_config.popup_hide.connect(func() -> void:
+		if not _saindo and _b_config.is_inside_tree():
+			_b_config.grab_focus())
 
 	_flash = ColorRect.new()
 	_flash.color = Color(1.0, 0.85, 0.4, 0.0)
@@ -292,6 +303,13 @@ func _ao_comunidade() -> void:
 		return
 	_clarao(0.25, 0.3)
 	OS.shell_open(URL_COMUNIDADE)
+
+
+func _ao_configuracoes() -> void:
+	if _saindo or not _pronto:
+		return
+	_clarao(0.25, 0.3)
+	_config.abrir()
 
 
 func _ao_sair() -> void:

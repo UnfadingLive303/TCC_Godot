@@ -48,6 +48,10 @@ var tempo_decisao: float = 0.0
 var tempo_pulo: float = 0.0
 var tempo_busca: float = 0.0
 var reagiu_ao_golpe: bool = false
+var _ajustes_base: Dictionary
+var _velocidade_base: float
+var _intervalo_ataque_base: float
+var _intervalo_forte_base: float
 
 
 func _ready() -> void:
@@ -66,10 +70,32 @@ func _ready() -> void:
 		return
 
 	buscar_jogador()
+	_ajustes_base = {
+		"intervalo_decisao_minimo": intervalo_decisao_minimo,
+		"intervalo_decisao_maximo": intervalo_decisao_maximo,
+		"chance_esquivar": chance_esquivar,
+		"chance_atacar": chance_atacar,
+		"chance_pulo_esquiva": chance_pulo_esquiva,
+		"intervalo_pulo_minimo": intervalo_pulo_minimo,
+		"intervalo_pulo_maximo": intervalo_pulo_maximo,
+	}
+	_velocidade_base = personagem.velocidade
+	_intervalo_ataque_base = sistema_ataque.intervalo_ataque
+	_intervalo_forte_base = sistema_ataque.intervalo_ataque_forte
 	aplicar_dificuldade()
 
 
 func aplicar_dificuldade() -> void:
+	if _ajustes_base.is_empty():
+		return
+
+	for propriedade in _ajustes_base:
+		set(propriedade, _ajustes_base[propriedade])
+	personagem.velocidade = _velocidade_base
+	sistema_ataque.intervalo_ataque = _intervalo_ataque_base
+	sistema_ataque.intervalo_ataque_forte = _intervalo_forte_base
+	tempo_decisao = 0.0
+
 	match DificuldadePartida.nivel:
 		DificuldadePartida.Nivel.FACIL:
 			intervalo_decisao_minimo = 0.23

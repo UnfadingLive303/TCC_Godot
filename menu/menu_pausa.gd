@@ -1,12 +1,17 @@
 extends CanvasLayer
 
+const Controles = preload("res://Scripts/Controles.gd")
+const Configuracoes = preload("res://menu/configuracoes.gd")
+
 const CAMINHO_MENU := "res://Scenes/menu_principal.tscn"
 
 var _continuar: Button
+var _config := Configuracoes.new()
 var _saindo := false
 
 
 func _ready() -> void:
+	Controles.carregar()
 	hide()
 
 	var sombra := ColorRect.new()
@@ -42,7 +47,19 @@ func _ready() -> void:
 	coluna.add_child(titulo)
 
 	_continuar = _criar_botao(coluna, "Continuar", _retomar)
+	var botao_config := _criar_botao(coluna, "Configurações", _config.abrir)
 	_criar_botao(coluna, "Menu principal", _voltar_ao_menu)
+	_config.dificuldade_alterada.connect(_atualizar_bot)
+	_config.popup_hide.connect(func() -> void:
+		if visible and not _saindo and botao_config.is_inside_tree():
+			botao_config.grab_focus())
+	add_child(_config)
+
+
+func _atualizar_bot() -> void:
+	var bot := get_tree().get_first_node_in_group("bot")
+	if is_instance_valid(bot):
+		bot.get_node("IA").aplicar_dificuldade()
 
 
 func _criar_botao(coluna: VBoxContainer, texto: String, acao: Callable) -> Button:
@@ -56,12 +73,14 @@ func _criar_botao(coluna: VBoxContainer, texto: String, acao: Callable) -> Butto
 
 
 func _input(evento: InputEvent) -> void:
-	if not evento is InputEventKey or not evento.pressed or evento.echo or evento.keycode != KEY_ESCAPE:
+	if not evento.is_action_pressed("pausar_partida"):
 		return
 
 	var arvore := get_tree()
 	if _saindo:
 		get_viewport().set_input_as_handled()
+		return
+	elif _config.visible:
 		return
 	elif visible:
 		_retomar()
@@ -76,14 +95,14 @@ func _input(evento: InputEvent) -> void:
 
 
 func _retomar() -> void:
-	if _saindo:
+	if _saindo or _config.visible:
 		return
 	hide()
 	get_tree().paused = false
 
 
 func _voltar_ao_menu() -> void:
-	if _saindo:
+	if _saindo or _config.visible:
 		return
 
 	_saindo = true
