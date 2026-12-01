@@ -1,5 +1,9 @@
 extends Node
 
+const OpcoesPartida = preload("res://Scripts/OpcoesPartida.gd")
+
+signal regras_vidas_alteradas
+
 @export_group("Personagens")
 @export var jogador: CharacterBody2D
 @export var bot: CharacterBody2D
@@ -45,6 +49,7 @@ var jogador_derrotado: bool = false
 var bot_derrotado: bool = false
 
 var partida_encerrada: bool = false
+var treino: OpcoesPartida.Treino = OpcoesPartida.Treino.DESLIGADO
 
 
 func _ready() -> void:
@@ -53,6 +58,8 @@ func _ready() -> void:
 	if not verificar_configuracao():
 		return
 
+	treino = OpcoesPartida.treino
+	vidas_maximas = OpcoesPartida.vidas_por_partida
 	vidas_jogador = vidas_maximas
 	vidas_bot = vidas_maximas
 
@@ -65,7 +72,9 @@ func _ready() -> void:
 	atualizar_alvo_bot()
 
 	if criar_hud:
-		add_child(HudCombate.new())
+		var hud := HudCombate.new()
+		add_child(hud)
+		regras_vidas_alteradas.connect(hud.atualizar_vidas)
 
 	print("GERENCIADOR DE RESPAWN INICIADO!")
 
@@ -112,11 +121,33 @@ func configurar_personagem(
 	personagem.velocity = Vector2.ZERO
 
 	verificar_sistemas_combate(personagem)
+	if grupo == "bot":
+		var ia := personagem.get_node_or_null("IA")
+		if ia != null:
+			ia.definir_modo_treino(treino)
 
 	call_deferred("aplicar_excecoes_colisao")
 
 	if animar_personagens:
 		call_deferred("_instalar_animador", personagem, grupo)
+
+
+func aplicar_modo_treino(modo: OpcoesPartida.Treino) -> void:
+	treino = modo
+	if is_instance_valid(bot):
+		bot.get_node("IA").definir_modo_treino(modo)
+	regras_vidas_alteradas.emit()
+
+
+func aplicar_limite_vidas(quantidade: int) -> void:
+	if partida_encerrada or quantidade < 1 or quantidade == vidas_maximas:
+		return
+
+	var diferenca := quantidade - vidas_maximas
+	vidas_maximas = quantidade
+	vidas_jogador = clampi(vidas_jogador + diferenca, 1, vidas_maximas)
+	vidas_bot = clampi(vidas_bot + diferenca, 1, vidas_maximas)
+	regras_vidas_alteradas.emit()
 
 
 func _instalar_animador(personagem: CharacterBody2D, grupo: String) -> void:
@@ -179,7 +210,8 @@ func eliminar_personagem(personagem: CharacterBody2D) -> void:
 			return
 
 		jogador_derrotado = true
-		vidas_jogador -= 1
+		if treino == OpcoesPartida.Treino.DESLIGADO:
+			vidas_jogador -= 1
 		jogador = null
 		personagem.queue_free()
 
@@ -199,7 +231,8 @@ func eliminar_personagem(personagem: CharacterBody2D) -> void:
 			return
 
 		bot_derrotado = true
-		vidas_bot -= 1
+		if treino == OpcoesPartida.Treino.DESLIGADO:
+			vidas_bot -= 1
 		bot = null
 		personagem.queue_free()
 

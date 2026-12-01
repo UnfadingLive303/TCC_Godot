@@ -247,6 +247,11 @@ func atacar(tipo: String = "") -> void:
 	_iniciar_ataque(tipo)
 
 
+func cancelar_ataque() -> void:
+	_atacando = false
+	_buffer_combo = false
+
+
 func _iniciar_ataque(tipo: String) -> void:
 	_atacando = true
 	_anim_ataque = tipo

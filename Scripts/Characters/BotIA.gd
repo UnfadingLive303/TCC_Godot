@@ -3,6 +3,7 @@ extends Node
 
 const Dash = preload("res://Scripts/Characters/Dash.gd")
 const DificuldadePartida = preload("res://Scripts/DificuldadePartida.gd")
+const OpcoesPartida = preload("res://Scripts/OpcoesPartida.gd")
 
 enum Estado {
 	PERSEGUIR,
@@ -43,6 +44,7 @@ var sistema_ataque: Node2D
 var ataque_jogador: Node2D
 
 var estado: Estado = Estado.PERSEGUIR
+var modo_treino: OpcoesPartida.Treino = OpcoesPartida.Treino.DESLIGADO
 
 var tempo_decisao: float = 0.0
 var tempo_pulo: float = 0.0
@@ -115,6 +117,22 @@ func aplicar_dificuldade() -> void:
 			sistema_ataque.intervalo_ataque_forte *= 0.85
 
 
+func definir_modo_treino(modo: OpcoesPartida.Treino) -> void:
+	if modo == modo_treino:
+		return
+	modo_treino = modo
+	tempo_decisao = 0.0
+	reagiu_ao_golpe = false
+	if not is_instance_valid(personagem):
+		return
+	if modo == OpcoesPartida.Treino.BOT_PARADO or modo == OpcoesPartida.Treino.BOT_ESQUIVA:
+		personagem.definir_direcao(0.0)
+		personagem.pulo_solicitado = false
+		personagem.dash.cancelar()
+		if is_instance_valid(sistema_ataque):
+			sistema_ataque.cancelar_ataque()
+
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(personagem) or not is_instance_valid(sistema_ataque):
 		return
@@ -124,6 +142,10 @@ func _physics_process(delta: float) -> void:
 	tempo_busca = maxf(tempo_busca - delta, 0.0)
 
 	if personagem.tempo_knockback > 0.0:
+		return
+
+	if modo_treino == OpcoesPartida.Treino.BOT_PARADO:
+		personagem.definir_direcao(0.0)
 		return
 
 	if sistema_ataque.preparando_ataque_forte:
@@ -278,9 +300,13 @@ func analisar_situacao(jogador_atacando: bool) -> void:
 		)
 	):
 		reagiu_ao_golpe = true
-		if randf() <= chance_esquivar:
+		if modo_treino == OpcoesPartida.Treino.BOT_ESQUIVA or randf() <= chance_esquivar:
 			esquivar(direcao)
 			return
+
+	if modo_treino == OpcoesPartida.Treino.BOT_ESQUIVA:
+		personagem.definir_direcao(0.0)
+		return
 
 	# Persegue o jogador quando ele está em uma plataforma superior.
 	if diferenca_y > distancia_pulo:

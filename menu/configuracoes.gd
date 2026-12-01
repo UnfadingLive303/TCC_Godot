@@ -1,9 +1,12 @@
 extends PopupPanel
 
 signal dificuldade_alterada
+signal treino_alterado(modo: OpcoesPartida.Treino)
+signal vidas_alteradas(quantidade: int)
 
 const Controles = preload("res://Scripts/Controles.gd")
 const DificuldadePartida = preload("res://Scripts/DificuldadePartida.gd")
+const OpcoesPartida = preload("res://Scripts/OpcoesPartida.gd")
 const RESOLUCOES := [
 	Vector2i(960, 540),
 	Vector2i(1280, 720),
@@ -15,6 +18,9 @@ const RESOLUCOES := [
 var _tela_cheia: CheckButton
 var _resolucao: OptionButton
 var _dificuldade: OptionButton
+var _treino: OptionButton
+var _vidas: OptionButton
+var _aviso_partida: Label
 var _abas: TabContainer
 var _aviso: Label
 var _botoes: Dictionary[String, Button] = {}
@@ -50,6 +56,7 @@ func _ready() -> void:
 	geral.name = "Geral"
 	_abas.add_child(geral)
 	_criar_dificuldade(geral)
+	_criar_opcoes_partida(geral)
 	_criar_controles()
 
 	var video := VBoxContainer.new()
@@ -80,6 +87,9 @@ func abrir() -> void:
 	if modo == Window.MODE_WINDOWED and indice != -1:
 		_resolucao.select(indice)
 	_dificuldade.select(_dificuldade.get_item_index(DificuldadePartida.nivel))
+	_treino.select(_treino.get_item_index(OpcoesPartida.treino))
+	_vidas.select(_vidas.get_item_index(OpcoesPartida.vidas_por_partida))
+	_aviso_partida.text = "No modo treino, as vidas são infinitas."
 	_abas.current_tab = 0
 	popup_centered(Vector2i(465, 505))
 	_dificuldade.grab_focus()
@@ -131,6 +141,36 @@ func _ajustar_dificuldade(indice: int) -> void:
 	if nivel != DificuldadePartida.nivel:
 		DificuldadePartida.nivel = nivel
 		dificuldade_alterada.emit()
+
+
+func _criar_opcoes_partida(geral: VBoxContainer) -> void:
+	var rotulo_treino := Label.new()
+	rotulo_treino.text = "Modo treino"
+	geral.add_child(rotulo_treino)
+	_treino = OptionButton.new()
+	_treino.add_item("Desligado", OpcoesPartida.Treino.DESLIGADO)
+	_treino.add_item("Bot parado", OpcoesPartida.Treino.BOT_PARADO)
+	_treino.add_item("Bot só esquiva", OpcoesPartida.Treino.BOT_ESQUIVA)
+	_treino.add_item("Bot luta normalmente", OpcoesPartida.Treino.BOT_NORMAL)
+	_treino.item_selected.connect(func(indice: int) -> void:
+		OpcoesPartida.treino = _treino.get_item_id(indice) as OpcoesPartida.Treino
+		treino_alterado.emit(OpcoesPartida.treino))
+	geral.add_child(_treino)
+
+	var rotulo_vidas := Label.new()
+	rotulo_vidas.text = "Vidas por partida"
+	geral.add_child(rotulo_vidas)
+	_vidas = OptionButton.new()
+	for quantidade in [1, 3, 5]:
+		_vidas.add_item(str(quantidade), quantidade)
+	_vidas.item_selected.connect(func(indice: int) -> void:
+		OpcoesPartida.vidas_por_partida = _vidas.get_item_id(indice)
+		vidas_alteradas.emit(OpcoesPartida.vidas_por_partida))
+	geral.add_child(_vidas)
+
+	_aviso_partida = Label.new()
+	_aviso_partida.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	geral.add_child(_aviso_partida)
 
 
 func _criar_controles() -> void:

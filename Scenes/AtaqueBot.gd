@@ -33,6 +33,7 @@ var tempo_restante: float = 0.0
 var dano_atual: float = 0.0
 var forca_atual: float = 0.0
 var _dano_repulsao: float = 12.0
+var _id_ataque: int = 0
 
 var alvos_atingidos: Array[Node] = []
 
@@ -112,6 +113,7 @@ func executar_ataque(tipo: int) -> void:
 			return
 
 	atacando = true
+	var id_ataque := _id_ataque
 	var forte := tipo == 3
 	preparando_ataque_forte = forte
 	tempo_restante = intervalo_ataque_forte if forte else intervalo_ataque
@@ -132,18 +134,27 @@ func executar_ataque(tipo: int) -> void:
 	else:
 		await get_tree().physics_frame
 
-	if not is_inside_tree():
+	if not is_inside_tree() or id_ataque != _id_ataque:
 		return
 
 	preparando_ataque_forte = false
 	await get_tree().create_timer(duracao_ataque, false).timeout
 
-	if not is_inside_tree():
+	if not is_inside_tree() or id_ataque != _id_ataque:
 		return
 
 	atacando = false
 
 	print("BOT: Ataque finalizado!")
+
+
+func cancelar_ataque() -> void:
+	_id_ataque += 1
+	atacando = false
+	preparando_ataque_forte = false
+	var animador := personagem.get_node_or_null("AnimadorPersonagem") as AnimadorPersonagem
+	if animador != null:
+		animador.cancelar_ataque()
 
 
 func detectar_alvos() -> void:

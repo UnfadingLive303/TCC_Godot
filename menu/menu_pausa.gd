@@ -50,6 +50,8 @@ func _ready() -> void:
 	var botao_config := _criar_botao(coluna, "Configurações", _config.abrir)
 	_criar_botao(coluna, "Menu principal", _voltar_ao_menu)
 	_config.dificuldade_alterada.connect(_atualizar_bot)
+	_config.treino_alterado.connect(get_node("../GerenciadorRespawn").aplicar_modo_treino)
+	_config.vidas_alteradas.connect(get_node("../GerenciadorRespawn").aplicar_limite_vidas)
 	_config.popup_hide.connect(func() -> void:
 		if visible and not _saindo and botao_config.is_inside_tree():
 			botao_config.grab_focus())

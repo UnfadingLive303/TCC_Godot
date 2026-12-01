@@ -1,5 +1,7 @@
 class_name HudCombate
 extends CanvasLayer
+
+const OpcoesPartida = preload("res://Scripts/OpcoesPartida.gd")
 ## Exibe retratos, porcentagens de repulsão e vidas no telão da arena.
 ## Procura os personagens pelos grupos "jogador" e "bot" e as vidas no nó do grupo
 ## "gerenciador_respawn", então acompanha os respawns sozinho.
@@ -27,6 +29,7 @@ class Painel extends RefCounted:
 	var retrato: TextureRect
 	var numero: Label
 	var coroas_box: HBoxContainer
+	var vidas_infinitas: Label
 	var coroas: Array[TextureRect] = []
 	var repulsao: Repulsao = null
 	var conexao: Callable
@@ -56,7 +59,7 @@ func _process(delta: float) -> void:
 	_acumulado = 0.0
 	_vincular(_p_jogador, get_tree().get_first_node_in_group("jogador"))
 	_vincular(_p_bot, get_tree().get_first_node_in_group("bot"))
-	_atualizar_vidas()
+	atualizar_vidas()
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -146,10 +149,18 @@ func _criar_painel(quem: String) -> Painel:
 	p.coroas_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coluna.add_child(p.coroas_box)
 
+	p.vidas_infinitas = Label.new()
+	p.vidas_infinitas.text = "∞"
+	p.vidas_infinitas.add_theme_font_size_override("font_size", 18)
+	p.vidas_infinitas.add_theme_color_override("font_color", Color("ffc420"))
+	p.vidas_infinitas.hide()
+	coluna.add_child(p.vidas_infinitas)
+
 	if quem == "bot":
 		caixa.move_child(coluna, 0)
 		p.numero.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		p.coroas_box.alignment = BoxContainer.ALIGNMENT_END
+		p.vidas_infinitas.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		caixa.add_theme_constant_override("separation", 0)
 		# Compensa a redução do espaço entre os elementos sem mover a porcentagem.
 		var margem_direita := Control.new()
@@ -163,6 +174,7 @@ func _criar_painel(quem: String) -> Painel:
 
 func _reconstruir_coroas(p: Painel, maximo: int) -> void:
 	for filho in p.coroas_box.get_children():
+		p.coroas_box.remove_child(filho)
 		filho.queue_free()
 	p.coroas.clear()
 	for i in maximo:
@@ -206,11 +218,13 @@ func _vincular(p: Painel, personagem: Node) -> void:
 		_animar_para(p, 0.0, p.alvo)   # personagem eliminado: volta a 0%
 
 
-func _atualizar_vidas() -> void:
+func atualizar_vidas() -> void:
 	var ger := get_tree().get_first_node_in_group("gerenciador_respawn")
-	_p_jogador.coroas_box.visible = ger != null
-	_p_bot.coroas_box.visible = ger != null
-	if ger == null:
+	var treino: bool = ger != null and ger.get("treino") != OpcoesPartida.Treino.DESLIGADO
+	for painel in [_p_jogador, _p_bot]:
+		painel.coroas_box.visible = ger != null and not treino
+		painel.vidas_infinitas.visible = treino
+	if ger == null or treino:
 		return
 	var maximo := _ler_int(ger, "vidas_maximas", 3)
 	_aplicar_vidas(_p_jogador, _ler_int(ger, "vidas_jogador", maximo), maximo)
