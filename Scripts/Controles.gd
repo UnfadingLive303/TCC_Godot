@@ -42,6 +42,10 @@ static func atribuir(acao: String, codigo: int) -> void:
 	var nova := InputEventKey.new()
 	nova.physical_keycode = codigo
 	InputMap.action_add_event(acao, nova)
+	if acao == "pausar_partida" and codigo != KEY_ENTER:
+		var alternativa := InputEventKey.new()
+		alternativa.physical_keycode = KEY_ENTER
+		InputMap.action_add_event(acao, alternativa)
 
 
 static func salvar() -> Error:

@@ -180,6 +180,9 @@ func _input(evento: InputEvent) -> void:
 		return
 	if codigo == 0:
 		return
+	if codigo == KEY_ENTER:
+		_aviso.text = "Enter já é um atalho de pausa. Escolha outra tecla ou pressione Esc."
+		return
 	for acao: String in Controles.ACOES:
 		if acao != _capturando and Controles.tecla(acao) == codigo:
 			_aviso.text = "Tecla em uso por %s. Escolha outra ou pressione Esc." % Controles.ACOES[acao]
@@ -194,6 +197,8 @@ func _cancelar_captura() -> void:
 	_aviso.text = "Selecione uma ação para trocar a tecla."
 	for acao: String in _botoes:
 		_botoes[acao].text = OS.get_keycode_string(Controles.tecla(acao))
+		if acao == "pausar_partida" and Controles.tecla(acao) != KEY_ENTER:
+			_botoes[acao].text += " / Enter"
 
 
 func _restaurar_controles() -> void:

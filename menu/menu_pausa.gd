@@ -83,6 +83,9 @@ func _input(evento: InputEvent) -> void:
 	elif _config.visible:
 		return
 	elif visible:
+		# No menu aberto, Enter confirma o botão que está com foco.
+		if evento is InputEventKey and (evento.physical_keycode == KEY_ENTER or evento.keycode == KEY_ENTER):
+			return
 		_retomar()
 	elif not arvore.paused and not get_node("../GerenciadorRespawn").partida_encerrada \
 			and not get_node("../GerenciadorPartida").encerrada:
